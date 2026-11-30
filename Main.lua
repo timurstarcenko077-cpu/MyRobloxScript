@@ -1,4 +1,4 @@
--- Меню + ESP (боксы, HP, команды) + аимбот + отдача. Luau, экзекьютор (Delta).
+-- Oblivion: iOS-меню + ESP + аимбот + отдача. Luau, экзекьютор.
 -- Не проверено в самой игре.
 
 local function main()
@@ -7,6 +7,8 @@ local function main()
     local UIS = game:GetService("UserInputService")
     local CoreGui = game:GetService("CoreGui")
     local Workspace = game:GetService("Workspace")
+    local TweenService = game:GetService("TweenService")
+    local HttpService = game:GetService("HttpService")
 
     local lp = Players.LocalPlayer
     local cam = Workspace.CurrentCamera
@@ -14,6 +16,7 @@ local function main()
     local CONFIG = {
         EnemyContainer = nil,            -- UNSET: папка ботов из Dex. nil = скан всего Workspace
         MenuKey = Enum.KeyCode.RightShift,
+        File = "OblivionConfig.json",
     }
 
     local S = {
@@ -24,13 +27,20 @@ local function main()
         NoTeamColor = Color3.fromRGB(255, 255, 255),
         Aim = true, ShowFOV = true, AimBots = true, AimPlayers = true,
         AimTeamCheck = true, VisCheck = true, AimPart = "Head",
-        FOV = 150, Smooth = 5, AimDist = 400,   -- Smooth и FOV: не калибровано
+        FOV = 150, Smooth = 5, AimDist = 400,   -- FOV и Smooth: не калибровано
         NoRecoil = false,
         UIScale = 1,
     }
 
     local white = Color3.new(1, 1, 1)
-    local BG, PANEL, ACC, OFF = Color3.fromRGB(24, 24, 30), Color3.fromRGB(38, 38, 48), Color3.fromRGB(70, 120, 255), Color3.fromRGB(52, 52, 64)
+    local C = {
+        bg = Color3.fromRGB(24, 24, 26), card = Color3.fromRGB(40, 40, 43), line = Color3.fromRGB(60, 60, 64),
+        text = Color3.fromRGB(245, 245, 247), sub = Color3.fromRGB(142, 142, 147),
+        blue = Color3.fromRGB(10, 132, 255), green = Color3.fromRGB(52, 199, 89), off = Color3.fromRGB(72, 72, 76),
+        red = Color3.fromRGB(255, 69, 58), purple = Color3.fromRGB(175, 82, 222), gray = Color3.fromRGB(110, 110, 116),
+    }
+    local FONT, FONTM, FONTB = Enum.Font.Gotham, Enum.Font.GothamMedium, Enum.Font.GothamBold
+    local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 
     local conns, alive = {}, true
     local function bind(sig, fn) local c = sig:Connect(fn); conns[#conns + 1] = c; return c end
@@ -43,6 +53,29 @@ local function main()
         o.Parent = parent
         return o
     end
+    local function corner(parent, r) return mk("UICorner", {CornerRadius = UDim.new(0, r), Parent = parent}) end
+
+    -- ============ сохранение настроек ============
+    local function saveConfig()
+        if not writefile then return false end
+        local t = {}
+        for k, v in pairs(S) do
+            local tv = type(v)
+            if k ~= "Platform" and (tv == "boolean" or tv == "number" or tv == "string") then t[k] = v end
+        end
+        return (pcall(function() writefile(CONFIG.File, HttpService:JSONEncode(t)) end))
+    end
+    local function loadConfig()
+        if not (isfile and readfile) then return end
+        pcall(function()
+            if not isfile(CONFIG.File) then return end
+            local t = HttpService:JSONDecode(readfile(CONFIG.File))
+            for k, v in pairs(t) do
+                if k ~= "Platform" and S[k] ~= nil and type(S[k]) == type(v) then S[k] = v end
+            end
+        end)
+    end
+    loadConfig()
 
     local function guiParent()
         if gethui then
@@ -122,7 +155,7 @@ local function main()
         local hpfill = mk("Frame", {AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
             Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, Parent = hpbg})
         local label = mk("TextLabel", {BackgroundTransparency = 1, Size = UDim2.fromOffset(140, 28), TextSize = 12,
-            Font = Enum.Font.GothamBold, TextStrokeTransparency = 0, Visible = false, Parent = espLayer})
+            Font = FONTB, TextStrokeTransparency = 0, Visible = false, Parent = espLayer})
         local hl = mk("Highlight", {Adornee = model, FillTransparency = 0.6, OutlineColor = white,
             DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = false, Parent = hlFolder})
 
@@ -171,7 +204,7 @@ local function main()
     -- ============ FOV-круг ============
     local fovCircle = mk("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
         BackgroundTransparency = 1, Parent = espLayer})
-    mk("UICorner", {CornerRadius = UDim.new(1, 0), Parent = fovCircle})
+    corner(fovCircle, 9999)
     mk("UIStroke", {Color = white, Thickness = 1, Parent = fovCircle})
 
     -- ============ отрисовка ESP ============
@@ -311,114 +344,75 @@ local function main()
         saved = {}
     end
 
-    -- ============ меню ============
-    local win = mk("Frame", {Name = "Window", Size = UDim2.fromOffset(320, 400), Position = UDim2.fromOffset(40, 50),
-        BackgroundColor3 = BG, BorderSizePixel = 0, Visible = false, Parent = root})
-    local uiScale = mk("UIScale", {Parent = win})
-    mk("UICorner", {CornerRadius = UDim.new(0, 8), Parent = win})
+    -- ============ окно ============
+    local win = mk("Frame", {Name = "Window", Size = UDim2.fromOffset(560, 340), Position = UDim2.fromOffset(40, 30),
+        BackgroundColor3 = C.bg, BorderSizePixel = 0, Visible = false, Active = true, Parent = root})
+    local uiScale = mk("UIScale", {Scale = S.UIScale, Parent = win})
+    corner(win, 16)
+    mk("UIStroke", {Color = C.line, Thickness = 1, Parent = win})
 
-    local title = mk("Frame", {Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = PANEL, BorderSizePixel = 0, Parent = win})
-    mk("UICorner", {CornerRadius = UDim.new(0, 8), Parent = title})
-    mk("TextLabel", {Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1,
-        Text = "Oblivion  |  тащи за заголовок", TextColor3 = white, Font = Enum.Font.GothamBold, TextSize = 14,
-        TextXAlignment = Enum.TextXAlignment.Left, Parent = title})
-    local closeBtn = mk("TextButton", {Size = UDim2.fromOffset(32, 32), Position = UDim2.new(1, -32, 0, 0),
-        BackgroundTransparency = 1, Text = "-", TextColor3 = white, Font = Enum.Font.GothamBold, TextSize = 22, Parent = title})
+    local sidebar = mk("Frame", {Size = UDim2.new(0, 150, 1, 0), BackgroundTransparency = 1, Parent = win})
+    mk("TextLabel", {Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(130, 26), BackgroundTransparency = 1,
+        Text = "Oblivion", TextColor3 = C.text, Font = FONTB, TextSize = 21, TextXAlignment = LEFT, Parent = sidebar})
+    mk("TextLabel", {Position = UDim2.fromOffset(14, 38), Size = UDim2.fromOffset(130, 16), BackgroundTransparency = 1,
+        Text = "Version 1.0", TextColor3 = C.blue, Font = FONTM, TextSize = 12, TextXAlignment = LEFT, Parent = sidebar})
+    local nav = mk("ScrollingFrame", {Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 1, -66), BackgroundTransparency = 1,
+        BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = sidebar})
+    mk("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav})
+    mk("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 20), Parent = nav})
 
-    local content = mk("ScrollingFrame", {Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 1, -36),
-        BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(),
-        AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = win})
-    mk("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = content})
-    mk("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 30), Parent = content})
+    local header = mk("Frame", {Position = UDim2.fromOffset(150, 0), Size = UDim2.new(1, -150, 0, 56), BackgroundTransparency = 1, Parent = win})
+    local saveBtn = mk("TextButton", {Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(64, 30), BackgroundColor3 = C.card,
+        Text = "Save", TextColor3 = C.text, Font = FONTM, TextSize = 14, AutoButtonColor = false, Parent = header})
+    corner(saveBtn, 15)
+    local pageTitle = mk("TextLabel", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(200, 24),
+        BackgroundTransparency = 1, Text = "", TextColor3 = C.text, Font = FONTB, TextSize = 17, Parent = header})
+    local hideBtn = mk("TextButton", {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(60, 30),
+        BackgroundTransparency = 1, Text = "Hide", TextColor3 = C.blue, Font = FONTM, TextSize = 15, Parent = header})
 
-    local grip = mk("TextLabel", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromOffset(28, 28),
-        BackgroundTransparency = 1, Text = "//", TextColor3 = ACC, TextSize = 18, Font = Enum.Font.GothamBold,
-        ZIndex = 10, Active = true, Parent = win})
+    local pages = mk("Frame", {Position = UDim2.fromOffset(150, 56), Size = UDim2.new(1, -150, 1, -56), BackgroundTransparency = 1,
+        ClipsDescendants = true, Parent = win})
 
-    draggable(win, title, 0)
+    local grip = mk("TextLabel", {AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.fromOffset(26, 26),
+        BackgroundTransparency = 1, Text = "//", TextColor3 = C.gray, TextSize = 15, Font = FONTB, ZIndex = 10, Active = true, Parent = win})
 
-    do -- ресайз
+    draggable(win, header, 0)
+    draggable(win, sidebar, 0)
+    do
         local startSize
         pointer(grip, function() startSize = Vector2.new(win.Size.X.Offset, win.Size.Y.Offset) end,
             function(d)
                 local k = uiScale.Scale
-                win.Size = UDim2.fromOffset(math.clamp(startSize.X + d.X / k, 240, 760), math.clamp(startSize.Y + d.Y / k, 220, 760))
+                win.Size = UDim2.fromOffset(math.clamp(startSize.X + d.X / k, 420, 900), math.clamp(startSize.Y + d.Y / k, 260, 700))
             end, function() end)
     end
 
-    local order = 0
-    local function R(class, props)
-        order += 1
-        props.LayoutOrder = order
-        props.Parent = content
-        return mk(class, props)
-    end
+    -- ============ плавающие кнопки (телефон) ============
+    local menuBtn = mk("TextButton", {Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = C.blue,
+        Text = "=", TextColor3 = white, TextSize = 26, Font = FONTB, Visible = false, Parent = root})
+    corner(menuBtn, 24)
+    local menuSt = draggable(menuBtn, menuBtn, 8)
+    bind(menuBtn.InputEnded, function(i)
+        local t = i.UserInputType
+        if (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) and not menuSt.moved then win.Visible = not win.Visible end
+    end)
+
+    local aimBtn = mk("TextButton", {Size = UDim2.fromOffset(64, 64), Position = UDim2.new(1, -100, 0.5, 0), BackgroundColor3 = C.red,
+        Text = "AIM", TextColor3 = white, TextSize = 16, Font = FONTB, Visible = false, Parent = root})
+    corner(aimBtn, 32)
+    draggable(aimBtn, aimBtn, 8, aimSt)
+
     local refreshers = {}
-
-    local function addSection(text)
-        R("TextLabel", {Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = text, TextColor3 = ACC,
-            Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left})
+    local function applyPlatform()
+        local phone = S.Platform == "phone"
+        menuBtn.Visible = phone
+        aimBtn.Visible = phone
+        uiScale.Scale = S.UIScale
+        for _, f in ipairs(refreshers) do f() end
     end
 
-    local function addToggle(text, key)
-        local b = R("TextButton", {Size = UDim2.new(1, 0, 0, 32), TextColor3 = white, Font = Enum.Font.GothamMedium,
-            TextSize = 14, AutoButtonColor = false})
-        mk("UICorner", {CornerRadius = UDim.new(0, 6), Parent = b})
-        local function r() b.Text = text .. ": " .. (S[key] and "ВКЛ" or "ВЫКЛ"); b.BackgroundColor3 = S[key] and ACC or OFF end
-        bind(b.Activated, function() S[key] = not S[key]; r() end)
-        refreshers[#refreshers + 1] = r
-        r()
-    end
+    -- ============ конструкторы элементов ============
+    local uid = 0
+    local function nx() uid += 1; return uid end
 
-    local function addCycle(text, key, options)
-        local b = R("TextButton", {Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = OFF, TextColor3 = white,
-            Font = Enum.Font.GothamMedium, TextSize = 14, AutoButtonColor = false})
-        mk("UICorner", {CornerRadius = UDim.new(0, 6), Parent = b})
-        local function r() b.Text = text .. ": " .. S[key] end
-        bind(b.Activated, function()
-            local idx = table.find(options, S[key]) or 0
-            S[key] = options[idx % #options + 1]; r()
-        end)
-        refreshers[#refreshers + 1] = r
-        r()
-    end
-
-    local function addSlider(text, key, min, max, step, onChange)
-        local row = R("Frame", {Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true})
-        local lbl = mk("TextLabel", {Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, TextColor3 = white,
-            Font = Enum.Font.GothamMedium, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = row})
-        local track = mk("Frame", {Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 8),
-            BackgroundColor3 = OFF, BorderSizePixel = 0, Parent = row})
-        mk("UICorner", {CornerRadius = UDim.new(1, 0), Parent = track})
-        local fill = mk("Frame", {Size = UDim2.fromScale(0, 1), BackgroundColor3 = ACC, BorderSizePixel = 0, Parent = track})
-        mk("UICorner", {CornerRadius = UDim.new(1, 0), Parent = fill})
-        local function r()
-            fill.Size = UDim2.fromScale(math.clamp((S[key] - min) / (max - min), 0, 1), 1)
-            lbl.Text = text .. ": " .. tostring(S[key])
-        end
-        local function setX(x)
-            local a = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
-            local v = math.floor((min + a * (max - min)) / step + 0.5) * step
-            S[key] = tonumber(string.format("%.2f", math.clamp(v, min, max)))
-            if onChange then onChange(S[key]) end
-            r()
-        end
-        pointer(row, function() content.ScrollingEnabled = false end, function() end, function() content.ScrollingEnabled = true end)
-        bind(row.InputBegan, function(i)
-            local t = i.UserInputType
-            if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then setX(i.Position.X) end
-        end)
-        bind(UIS.InputChanged, function(i)
-            if not content.ScrollingEnabled and (i.UserInputType == Enum.UserInputType.MouseMovement
-                or i.UserInputType == Enum.UserInputType.Touch) then setX(i.Position.X) end
-        end)
-        refreshers[#refreshers + 1] = r
-        r()
-    end
-
-    addSection("ESP")
-    addToggle("ESP", "ESP")
-    addToggle("Боксы", "Boxes")
-    addToggle("Полоска HP", "HPBar")
-    addToggle("Имя / HP / дистанция", "Labels")
-    addToggle("Подсветка 
+    
