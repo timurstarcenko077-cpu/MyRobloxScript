@@ -1,6 +1,49 @@
--- Oblivion: iOS-меню + ESP + аимбот + отдача. Luau, экзекьютор.
--- Не проверено в самой игре.
+-- Oblivion: loader + menu + ESP + aimbot + no recoil. Luau executor script.
+-- Not verified in the game.
 
+local function banner(text, color, secs)
+    print("[Oblivion] " .. tostring(text))
+    pcall(function()
+        local parent
+        if gethui then
+            local ok, h = pcall(gethui)
+            if ok and h then parent = h end
+        end
+        if not parent then
+            local ok = pcall(function()
+                local t = Instance.new("ScreenGui"); t.Parent = game:GetService("CoreGui"); t:Destroy()
+            end)
+            parent = ok and game:GetService("CoreGui") or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+        end
+        local g = Instance.new("ScreenGui")
+        g.Name = "OblivionBanner"
+        g.ResetOnSpawn = false
+        g.IgnoreGuiInset = true
+        g.DisplayOrder = 1000
+        g.Parent = parent
+        local l = Instance.new("TextLabel")
+        l.Size = UDim2.new(1, -20, 0, 0)
+        l.AutomaticSize = Enum.AutomaticSize.Y
+        l.Position = UDim2.fromOffset(10, 10)
+        l.BackgroundColor3 = color
+        l.TextColor3 = Color3.new(1, 1, 1)
+        l.TextWrapped = true
+        l.TextSize = 16
+        l.Font = Enum.Font.GothamBold
+        l.Text = tostring(text)
+        l.Parent = g
+        task.delay(secs, function() g:Destroy() end)
+    end)
+end
+
+banner("Oblivion: loader started", Color3.fromRGB(40, 160, 70), 6)
+
+if not loadstring then
+    banner("Oblivion: this executor has no loadstring", Color3.fromRGB(190, 50, 50), 60)
+    return
+end
+
+local SRC = [==[
 local function main()
     local Players = game:GetService("Players")
     local RunService = game:GetService("RunService")
@@ -14,20 +57,20 @@ local function main()
     local cam = Workspace.CurrentCamera
 
     local CONFIG = {
-        EnemyContainer = nil,            -- UNSET: папка ботов из Dex. nil = скан всего Workspace
+        EnemyContainer = nil,            -- UNSET: bots folder from Dex. nil = scan whole Workspace
         MenuKey = Enum.KeyCode.RightShift,
         File = "OblivionConfig.json",
     }
 
     local S = {
-        Platform = nil,                  -- "pc" | "phone", выбирается при запуске
+        Platform = nil,                  -- "pc" | "phone", chosen at start
         ESP = true, Boxes = true, HPBar = true, Labels = true, Chams = false,
         ShowBots = true, ShowPlayers = true, EspTeamCheck = false, MaxDist = 500,
         BotColor = Color3.fromRGB(255, 60, 60),
         NoTeamColor = Color3.fromRGB(255, 255, 255),
         Aim = true, ShowFOV = true, AimBots = true, AimPlayers = true,
         AimTeamCheck = true, VisCheck = true, AimPart = "Head",
-        FOV = 150, Smooth = 5, AimDist = 400,   -- FOV и Smooth: не калибровано
+        FOV = 150, Smooth = 5, AimDist = 400,   -- FOV and Smooth: not calibrated
         NoRecoil = false,
         UIScale = 1,
     }
@@ -55,7 +98,7 @@ local function main()
     end
     local function corner(parent, r) return mk("UICorner", {CornerRadius = UDim.new(0, r), Parent = parent}) end
 
-    -- ============ сохранение настроек ============
+    -- ============ config save/load ============
     local function saveConfig()
         if not writefile then return false end
         local t = {}
@@ -93,7 +136,7 @@ local function main()
     local espLayer = mk("Frame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = root})
     local hlFolder = mk("Folder", {Name = "HL", Parent = root})
 
-    -- ============ ввод: перетаскивание / ресайз ============
+    -- ============ input: drag / resize ============
     local function pointer(handle, onStart, onMove, onEnd)
         local active, origin
         bind(handle.InputBegan, function(i)
@@ -131,7 +174,7 @@ local function main()
         return st
     end
 
-    -- ============ сущности (боты + игроки) ============
+    -- ============ entities (bots + players) ============
     local entities = {}
 
     local function removeEntity(model)
@@ -201,13 +244,13 @@ local function main()
         return S.BotColor
     end
 
-    -- ============ FOV-круг ============
+    -- ============ FOV circle ============
     local fovCircle = mk("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
         BackgroundTransparency = 1, Parent = espLayer})
     corner(fovCircle, 9999)
     mk("UIStroke", {Color = white, Thickness = 1, Parent = fovCircle})
 
-    -- ============ отрисовка ESP ============
+    -- ============ ESP drawing ============
     bind(RunService.RenderStepped, function()
         cam = Workspace.CurrentCamera
         fovCircle.Size = UDim2.fromOffset(S.FOV * 2, S.FOV * 2)
@@ -255,7 +298,7 @@ local function main()
         end
     end)
 
-    -- ============ аимбот ============
+    -- ============ aimbot ============
     local aimSt = {held = false, moved = false}
 
     local function aimActive()
@@ -307,7 +350,7 @@ local function main()
         cam.CFrame = c:Lerp(CFrame.lookAt(c.Position, part.Position), math.clamp(1 / S.Smooth, 0.02, 1))
     end)
 
-    -- ============ отдача (эвристика по слову "recoil") ============
+    -- ============ recoil (heuristic: name contains "recoil") ============
     local saved = {}
     local function recoilProcess(inst, found)
         for name, val in pairs(inst:GetAttributes()) do
@@ -315,14 +358,14 @@ local function main()
                 saved[inst] = saved[inst] or {}
                 if saved[inst][name] == nil then saved[inst][name] = val end
                 if val ~= 0 then inst:SetAttribute(name, 0) end
-                found += 1
+                found = found + 1
             end
         end
         if (inst:IsA("NumberValue") or inst:IsA("IntValue")) and inst.Name:lower():find("recoil", 1, true) then
             saved[inst] = saved[inst] or {}
             if saved[inst].__value == nil then saved[inst].__value = inst.Value end
             if inst.Value ~= 0 then inst.Value = 0 end
-            found += 1
+            found = found + 1
         end
         return found
     end
@@ -344,7 +387,7 @@ local function main()
         saved = {}
     end
 
-    -- ============ окно ============
+    -- ============ window ============
     local win = mk("Frame", {Name = "Window", Size = UDim2.fromOffset(560, 340), Position = UDim2.fromOffset(40, 30),
         BackgroundColor3 = C.bg, BorderSizePixel = 0, Visible = false, Active = true, Parent = root})
     local uiScale = mk("UIScale", {Scale = S.UIScale, Parent = win})
@@ -383,36 +426,4 @@ local function main()
         pointer(grip, function() startSize = Vector2.new(win.Size.X.Offset, win.Size.Y.Offset) end,
             function(d)
                 local k = uiScale.Scale
-                win.Size = UDim2.fromOffset(math.clamp(startSize.X + d.X / k, 420, 900), math.clamp(startSize.Y + d.Y / k, 260, 700))
-            end, function() end)
-    end
-
-    -- ============ плавающие кнопки (телефон) ============
-    local menuBtn = mk("TextButton", {Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = C.blue,
-        Text = "=", TextColor3 = white, TextSize = 26, Font = FONTB, Visible = false, Parent = root})
-    corner(menuBtn, 24)
-    local menuSt = draggable(menuBtn, menuBtn, 8)
-    bind(menuBtn.InputEnded, function(i)
-        local t = i.UserInputType
-        if (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) and not menuSt.moved then win.Visible = not win.Visible end
-    end)
-
-    local aimBtn = mk("TextButton", {Size = UDim2.fromOffset(64, 64), Position = UDim2.new(1, -100, 0.5, 0), BackgroundColor3 = C.red,
-        Text = "AIM", TextColor3 = white, TextSize = 16, Font = FONTB, Visible = false, Parent = root})
-    corner(aimBtn, 32)
-    draggable(aimBtn, aimBtn, 8, aimSt)
-
-    local refreshers = {}
-    local function applyPlatform()
-        local phone = S.Platform == "phone"
-        menuBtn.Visible = phone
-        aimBtn.Visible = phone
-        uiScale.Scale = S.UIScale
-        for _, f in ipairs(refreshers) do f() end
-    end
-
-    -- ============ конструкторы элементов ============
-    local uid = 0
-    local function nx() uid += 1; return uid end
-
-    
+   
