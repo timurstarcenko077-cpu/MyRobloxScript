@@ -426,4 +426,3 @@ local function main()
         pointer(grip, function() startSize = Vector2.new(win.Size.X.Offset, win.Size.Y.Offset) end,
             function(d)
                 local k = uiScale.Scale
-   
