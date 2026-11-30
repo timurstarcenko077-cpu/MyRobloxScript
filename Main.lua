@@ -1,394 +1,283 @@
 
--- OBLIVION.PROMPTS | WAITWARE STYLE
--- Mobile GUI demo for Roblox
+-- OBLIVION.PROMTS | Premium UI
+-- LocalScript for your own Roblox game
 
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
-gui.Name = "OblivionWaitWare"
+gui.Name = "OblivionPromts"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local PINK = Color3.fromRGB(242, 135, 195)
-local BG = Color3.fromRGB(16, 16, 21)
-local PANEL = Color3.fromRGB(34, 34, 42)
-local WHITE = Color3.fromRGB(235, 232, 240)
-local MUTED = Color3.fromRGB(155, 151, 165)
+local purple = Color3.fromRGB(157, 91, 255)
+local bg = Color3.fromRGB(15, 15, 23)
+local panel = Color3.fromRGB(24, 23, 35)
+local white = Color3.fromRGB(240, 238, 255)
+local muted = Color3.fromRGB(145, 140, 165)
 
-local function corner(obj, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = obj
+local function create(class, props, parent)
+    local obj = Instance.new(class)
+    for k, v in pairs(props) do obj[k] = v end
+    obj.Parent = parent
+    return obj
 end
 
-local function stroke(obj, color)
-    local s = Instance.new("UIStroke")
-    s.Color = color
-    s.Transparency = 0.45
-    s.Parent = obj
+local main = create("Frame", {
+    Size = UDim2.fromOffset(620, 420),
+    Position = UDim2.new(0.5, -310, 0.5, -210),
+    BackgroundColor3 = bg,
+    BorderSizePixel = 0
+}, gui)
+
+create("UICorner", {CornerRadius = UDim.new(0, 14)}, main)
+create("UIStroke", {Color = purple, Transparency = 0.35, Thickness = 1.4}, main)
+
+local top = create("Frame", {
+    Size = UDim2.new(1, 0, 0, 58),
+    BackgroundColor3 = panel,
+    BorderSizePixel = 0
+}, main)
+create("UICorner", {CornerRadius = UDim.new(0, 14)}, top)
+
+create("TextLabel", {
+    Position = UDim2.fromOffset(18, 8),
+    Size = UDim2.fromOffset(250, 25),
+    BackgroundTransparency = 1,
+    Text = "OBLIVION.PROMTS",
+    TextColor3 = white,
+    Font = Enum.Font.GothamBold,
+    TextSize = 19,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, top)
+
+create("TextLabel", {
+    Position = UDim2.fromOffset(19, 32),
+    Size = UDim2.fromOffset(250, 16),
+    BackgroundTransparency = 1,
+    Text = "PREMIUM CONTROL CENTER",
+    TextColor3 = purple,
+    Font = Enum.Font.GothamMedium,
+    TextSize = 9,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, top)
+
+local close = create("TextButton", {
+    Size = UDim2.fromOffset(34, 30),
+    Position = UDim2.new(1, -45, 0, 14),
+    BackgroundColor3 = Color3.fromRGB(65, 35, 75),
+    Text = "×",
+    TextColor3 = white,
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    BorderSizePixel = 0
+}, top)
+create("UICorner", {CornerRadius = UDim.new(0, 8)}, close)
+
+local sidebar = create("Frame", {
+    Position = UDim2.fromOffset(12, 72),
+    Size = UDim2.new(0, 145, 1, -84),
+    BackgroundColor3 = panel,
+    BorderSizePixel = 0
+}, main)
+create("UICorner", {CornerRadius = UDim.new(0, 10)}, sidebar)
+
+local content = create("Frame", {
+    Position = UDim2.fromOffset(170, 72),
+    Size = UDim2.new(1, -182, 1, -84),
+    BackgroundTransparency = 1
+}, main)
+
+local search = create("TextBox", {
+    Size = UDim2.new(1, -4, 0, 34),
+    BackgroundColor3 = panel,
+    PlaceholderText = "  Search settings...",
+    Text = "",
+    TextColor3 = white,
+    PlaceholderColor3 = muted,
+    Font = Enum.Font.Gotham,
+    TextSize = 12,
+    BorderSizePixel = 0
+}, content)
+create("UICorner", {CornerRadius = UDim.new(0, 8)}, search)
+
+local pages = {}
+local currentPage
+
+local function switchPage(name)
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    currentPage = name
 end
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(650, 440)
-main.Position = UDim2.new(0.5, -325, 0.5, -220)
-main.BackgroundColor3 = BG
-main.BackgroundTransparency = 0.04
-main.Parent = gui
-corner(main, 16)
-stroke(main, Color3.fromRGB(100, 95, 115))
+local function makePage(name)
+    local page = create("ScrollingFrame", {
+        Position = UDim2.fromOffset(0, 44),
+        Size = UDim2.new(1, 0, 1, -44),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = purple,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        Visible = false
+    }, content)
 
-local scale = Instance.new("UIScale")
-scale.Scale = 1
-scale.Parent = main
-
-local function responsive()
-    local size = workspace.CurrentCamera.ViewportSize
-    scale.Scale = math.min(1, size.X / 690, size.Y / 480)
-end
-responsive()
-workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive)
-
--- HEADER
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 55)
-header.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
-header.Parent = main
-corner(header, 16)
-
-local title = Instance.new("TextLabel")
-title.Position = UDim2.fromOffset(18, 0)
-title.Size = UDim2.new(1, -110, 1, 0)
-title.BackgroundTransparency = 1
-title.Text = "OBLIVION.PROMPTS  v1.0"
-title.TextColor3 = WHITE
-title.TextSize = 20
-title.Font = Enum.Font.GothamMedium
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
-
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(42, 40)
-close.Position = UDim2.new(1, -48, 0, 7)
-close.BackgroundTransparency = 1
-close.Text = "×"
-close.TextSize = 27
-close.TextColor3 = WHITE
-close.Parent = header
-
--- SIDEBAR
-local sidebar = Instance.new("Frame")
-sidebar.Position = UDim2.fromOffset(10, 65)
-sidebar.Size = UDim2.fromOffset(145, 365)
-sidebar.BackgroundTransparency = 1
-sidebar.Parent = main
-
-local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 8)
-sideLayout.Parent = sidebar
-
--- CONTENT
-local content = Instance.new("Frame")
-content.Position = UDim2.fromOffset(165, 65)
-content.Size = UDim2.fromOffset(475, 365)
-content.BackgroundTransparency = 1
-content.Parent = main
-
--- TOP TABS
-local tabs = Instance.new("Frame")
-tabs.Size = UDim2.new(1, 0, 0, 40)
-tabs.BackgroundColor3 = PANEL
-tabs.Parent = content
-corner(tabs, 10)
-
-local tabLayout = Instance.new("UIListLayout")
-tabLayout.FillDirection = Enum.FillDirection.Horizontal
-tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-tabLayout.Parent = tabs
-
-local tabNames = {"Aimbot", "Magic Bullet", "Aim Assist"}
-local activeTab = "Aimbot"
-
-local left = Instance.new("ScrollingFrame")
-left.Position = UDim2.fromOffset(0, 50)
-left.Size = UDim2.fromOffset(230, 315)
-left.BackgroundColor3 = PANEL
-left.BorderSizePixel = 0
-left.ScrollBarThickness = 3
-left.ScrollBarImageColor3 = PINK
-left.CanvasSize = UDim2.fromOffset(0, 0)
-left.Parent = content
-corner(left, 12)
-
-local right = Instance.new("ScrollingFrame")
-right.Position = UDim2.fromOffset(240, 50)
-right.Size = UDim2.fromOffset(235, 315)
-right.BackgroundColor3 = PANEL
-right.BorderSizePixel = 0
-right.ScrollBarThickness = 3
-right.ScrollBarImageColor3 = PINK
-right.CanvasSize = UDim2.fromOffset(0, 0)
-right.Parent = content
-corner(right, 12)
-
-local function setupList(frame)
-    local pad = Instance.new("UIPadding")
-    pad.PaddingTop = UDim.new(0, 10)
-    pad.PaddingLeft = UDim.new(0, 10)
-    pad.PaddingRight = UDim.new(0, 10)
-    pad.Parent = frame
-
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 7)
-    layout.Parent = frame
+    local layout = create("UIListLayout", {
+        Padding = UDim.new(0, 9),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, page)
 
     layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        frame.CanvasSize = UDim2.fromOffset(
-            0, layout.AbsoluteContentSize.Y + 20
-        )
+        page.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 10)
     end)
+
+    pages[name] = page
+    return page
 end
 
-setupList(left)
-setupList(right)
+local function addToggle(page, title, description, default)
+    local row = create("Frame", {
+        Size = UDim2.new(1, -5, 0, 62),
+        BackgroundColor3 = panel,
+        BorderSizePixel = 0
+    }, page)
+    create("UICorner", {CornerRadius = UDim.new(0, 9)}, row)
 
-local function label(parent, text)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, 0, 0, 27)
-    l.BackgroundTransparency = 1
-    l.Text = text
-    l.TextColor3 = PINK
-    l.TextSize = 14
-    l.Font = Enum.Font.GothamBold
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = parent
-end
+    create("TextLabel", {
+        Position = UDim2.fromOffset(13, 9),
+        Size = UDim2.new(1, -100, 0, 20),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = white,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
 
-local function toggle(parent, text, default)
-    local state = default or false
+    create("TextLabel", {
+        Position = UDim2.fromOffset(13, 32),
+        Size = UDim2.new(1, -100, 0, 17),
+        BackgroundTransparency = 1,
+        Text = description,
+        TextColor3 = muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
 
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 40)
-    row.BackgroundColor3 = Color3.fromRGB(40, 39, 48)
-    row.Parent = parent
-    corner(row, 8)
+    local enabled = default or false
+    local button = create("TextButton", {
+        Size = UDim2.fromOffset(43, 23),
+        Position = UDim2.new(1, -57, 0.5, -11),
+        BackgroundColor3 = enabled and purple or Color3.fromRGB(65, 62, 78),
+        Text = "",
+        BorderSizePixel = 0
+    }, row)
+    create("UICorner", {CornerRadius = UDim.new(1, 0)}, button)
 
-    local name = Instance.new("TextLabel")
-    name.Position = UDim2.fromOffset(9, 0)
-    name.Size = UDim2.new(1, -60, 1, 0)
-    name.BackgroundTransparency = 1
-    name.Text = text
-    name.TextColor3 = WHITE
-    name.TextSize = 12
-    name.Font = Enum.Font.Gotham
-    name.TextXAlignment = Enum.TextXAlignment.Left
-    name.Parent = row
+    local dot = create("Frame", {
+        Size = UDim2.fromOffset(17, 17),
+        Position = enabled and UDim2.new(1, -20, 0, 3) or UDim2.fromOffset(3, 3),
+        BackgroundColor3 = white,
+        BorderSizePixel = 0
+    }, button)
+    create("UICorner", {CornerRadius = UDim.new(1, 0)}, dot)
 
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.fromOffset(34, 23)
-    btn.Position = UDim2.new(1, -43, 0.5, -11)
-    btn.BackgroundColor3 = state and PINK or BG
-    btn.Text = state and "✓" or ""
-    btn.TextColor3 = BG
-    btn.Parent = row
-    corner(btn, 6)
-
-    btn.MouseButton1Click:Connect(function()
-        state = not state
-        btn.BackgroundColor3 = state and PINK or BG
-        btn.Text = state and "✓" or ""
+    button.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        TweenService:Create(button, TweenInfo.new(0.18), {
+            BackgroundColor3 = enabled and purple or Color3.fromRGB(65, 62, 78)
+        }):Play()
+        TweenService:Create(dot, TweenInfo.new(0.18), {
+            Position = enabled and UDim2.new(1, -20, 0, 3)
+                or UDim2.fromOffset(3, 3)
+        }):Play()
     end)
+
+    row:SetAttribute("SearchName", string.lower(title))
 end
 
-local function slider(parent, text, min, max, initial)
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 58)
-    row.BackgroundColor3 = Color3.fromRGB(40, 39, 48)
-    row.Parent = parent
-    corner(row, 8)
+local function addHeader(page, title)
+    create("TextLabel", {
+        Size = UDim2.new(1, -5, 0, 30),
+        BackgroundTransparency = 1,
+        Text = title,
+        TextColor3 = purple,
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, page)
+end
 
-    local name = Instance.new("TextLabel")
-    name.Position = UDim2.fromOffset(8, 2)
-    name.Size = UDim2.new(1, -16, 0, 23)
-    name.BackgroundTransparency = 1
-    name.Text = text .. "   " .. initial
-    name.TextColor3 = WHITE
-    name.TextSize = 12
-    name.TextXAlignment = Enum.TextXAlignment.Left
-    name.Parent = row
+local visuals = makePage("Visuals")
+addHeader(visuals, "VISUAL SETTINGS")
+addToggle(visuals, "Player labels", "Display labels in your own game", false)
+addToggle(visuals, "Health display", "Show character health information", true)
+addToggle(visuals, "Distance display", "Show distance information", false)
+addToggle(visuals, "Interface effects", "Enable visual interface effects", true)
 
-    local bar = Instance.new("Frame")
-    bar.Position = UDim2.fromOffset(10, 39)
-    bar.Size = UDim2.new(1, -20, 0, 4)
-    bar.BackgroundColor3 = Color3.fromRGB(75, 70, 82)
-    bar.Parent = row
-    corner(bar, 5)
+local aim = makePage("Aim")
+addHeader(aim, "AIM SETTINGS")
+addToggle(aim, "Crosshair", "Show your custom game crosshair", true)
+addToggle(aim, "Aim sensitivity", "Enable custom sensitivity settings", false)
+addToggle(aim, "Camera smoothing", "Smooth camera movement in your game", true)
 
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new((initial-min)/(max-min), 0, 1, 0)
-    fill.BackgroundColor3 = PINK
-    fill.Parent = bar
-    corner(fill, 5)
+local model = makePage("Model")
+addHeader(model, "MODEL SETTINGS")
+addToggle(model, "Character display", "Show character information", true)
+addToggle(model, "Name display", "Display character names", true)
 
-    local knob = Instance.new("TextButton")
-    knob.Size = UDim2.fromOffset(14, 14)
-    knob.AnchorPoint = Vector2.new(0.5, 0.5)
-    knob.Position = UDim2.new((initial-min)/(max-min), 0, 0.5, 0)
-    knob.BackgroundColor3 = PINK
-    knob.Text = ""
-    knob.Parent = bar
-    corner(knob, 10)
+local settings = makePage("Settings")
+addHeader(settings, "INTERFACE SETTINGS")
+addToggle(settings, "Animations", "Enable menu animations", true)
+addToggle(settings, "Mobile layout", "Use a compact mobile layout", false)
 
-    local dragging = false
+local tabs = {"Visuals", "Aim", "Model", "Settings"}
 
-    local function update(x)
-        local a = math.clamp(
-            (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X,
-            0, 1
-        )
-        local value = math.floor(min + (max-min)*a)
-        fill.Size = UDim2.new(a, 0, 1, 0)
-        knob.Position = UDim2.new(a, 0, 0.5, 0)
-        name.Text = text .. "   " .. value
-    end
+for i, name in ipairs(tabs) do
+    local tab = create("TextButton", {
+        Size = UDim2.new(1, -14, 0, 38),
+        Position = UDim2.fromOffset(7, 12 + (i - 1) * 46),
+        BackgroundColor3 = name == "Visuals" and purple or panel,
+        Text = name,
+        TextColor3 = white,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        BorderSizePixel = 0
+    }, sidebar)
+    create("UICorner", {CornerRadius = UDim.new(0, 8)}, tab)
 
-    knob.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
+    tab.MouseButton1Click:Connect(function()
+        switchPage(name)
+        for _, child in ipairs(sidebar:GetChildren()) do
+            if child:IsA("TextButton") then
+                TweenService:Create(child, TweenInfo.new(0.15), {
+                    BackgroundColor3 = child == tab and purple or panel
+                }):Play()
+            end
         end
     end)
+end
 
-    UIS.InputChanged:Connect(function(input)
-        if dragging and (
-            input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch
-        ) then
-            update(input.Position.X)
+switchPage("Visuals")
+
+search:GetPropertyChangedSignal("Text"):Connect(function()
+    local query = string.lower(search.Text)
+    for _, page in pairs(pages) do
+        for _, item in ipairs(page:GetChildren()) do
+            if item:IsA("Frame") and item:GetAttribute("SearchName") then
+                item.Visible = string.find(item:GetAttribute("SearchName"), query, 1, true) ~= nil
+            end
         end
-    end)
-
-    UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-end
-
-local function dropdown(parent, text, choices)
-    local selected = choices[1]
-
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 39)
-    btn.BackgroundColor3 = Color3.fromRGB(40, 39, 48)
-    btn.TextColor3 = WHITE
-    btn.TextSize = 12
-    btn.Font = Enum.Font.Gotham
-    btn.Parent = parent
-    corner(btn, 8)
-
-    local function refresh()
-        btn.Text = text .. ":  " .. selected .. "  ▾"
     end
-    refresh()
-
-    btn.MouseButton1Click:Connect(function()
-        local index = table.find(choices, selected) or 1
-        index = index % #choices + 1
-        selected = choices[index]
-        refresh()
-    end)
-end
-
-local function buildPage()
-    for _, obj in ipairs(left:GetChildren()) do
-        if obj:IsA("GuiObject") and not obj:IsA("UIListLayout")
-            and not obj:IsA("UIPadding") then obj:Destroy() end
-    end
-    for _, obj in ipairs(right:GetChildren()) do
-        if obj:IsA("GuiObject") and not obj:IsA("UIListLayout")
-            and not obj:IsA("UIPadding") then obj:Destroy() end
-    end
-
-    if activeTab == "Aimbot" then
-        label(left, "Aimbot")
-        toggle(left, "Enable aim")
-        dropdown(left, "Aim mode", {"Custom", "Smooth", "Default"})
-        toggle(left, "Instant snap")
-        toggle(left, "Only while aiming")
-        toggle(left, "Only after a shot")
-        toggle(left, "Real bones only")
-        toggle(left, "Head lock")
-        toggle(left, "Keep chosen target")
-
-        label(right, "Target selection")
-        dropdown(right, "Bone", {"Head", "Torso"})
-        dropdown(right, "Priority", {"Closest to crosshair", "Closest distance"})
-        slider(right, "Response", 0, 500, 450)
-        slider(right, "Range (m)", 0, 300, 100)
-        slider(right, "Radius (px)", 0, 300, 130)
-        slider(right, "Coverage", 0, 360, 360)
-        toggle(right, "Show the radius")
-
-    elseif activeTab == "Magic Bullet" then
-        label(left, "Training options")
-        toggle(left, "Show training indicator")
-        toggle(left, "Show target marker")
-        label(right, "Display")
-        slider(right, "Marker size", 1, 100, 30)
-        slider(right, "Marker opacity", 0, 100, 80)
-
-    else
-        label(left, "Aim assist display")
-        toggle(left, "Show FOV circle")
-        toggle(left, "Show center marker")
-        label(right, "Appearance")
-        slider(right, "Circle radius", 10, 300, 130)
-        slider(right, "Circle opacity", 0, 100, 75)
-    end
-end
-
-for _, name in ipairs(tabNames) do
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.fromOffset(145, 38)
-    btn.BackgroundTransparency = 1
-    btn.Text = name
-    btn.TextColor3 = WHITE
-    btn.TextSize = 12
-    btn.Parent = tabs
-
-    btn.MouseButton1Click:Connect(function()
-        activeTab = name
-        buildPage()
-    end)
-end
-
-local sideNames = {"Visuals", "Aim", "Model", "Settings"}
-for _, name in ipairs(sideNames) do
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 43)
-    btn.BackgroundColor3 = PANEL
-    btn.Text = "   " .. name
-    btn.TextColor3 = WHITE
-    btn.TextSize = 13
-    btn.TextXAlignment = Enum.TextXAlignment.Left
-    btn.Parent = sidebar
-    corner(btn, 8)
-
-    btn.MouseButton1Click:Connect(function()
-        activeTab = name == "Aim" and "Aimbot" or "Aim Assist"
-        buildPage()
-    end)
-end
+end)
 
 -- Drag window
-local dragging = false
-local dragStart, startPos
-
-header.InputBegan:Connect(function(input)
+local dragging, dragStart, startPos
+top.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
         or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
@@ -398,10 +287,8 @@ header.InputBegan:Connect(function(input)
 end)
 
 UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
         local delta = input.Position - dragStart
         main.Position = UDim2.new(
             startPos.X.Scale, startPos.X.Offset + delta.X,
@@ -417,8 +304,35 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
+-- Minimize / restore
+local minimized = false
+local mini = create("TextButton", {
+    Size = UDim2.fromOffset(54, 54),
+    Position = UDim2.new(0, 18, 0.5, -27),
+    BackgroundColor3 = purple,
+    Text = "O",
+    TextColor3 = white,
+    Font = Enum.Font.GothamBold,
+    TextSize = 23,
+    Visible = false,
+    BorderSizePixel = 0
+}, gui)
+create("UICorner", {CornerRadius = UDim.new(1, 0)}, mini)
+
 close.MouseButton1Click:Connect(function()
-    gui:Destroy()
+    minimized = true
+    main.Visible = false
+    mini.Visible = true
 end)
 
-buildPage()
+mini.MouseButton1Click:Connect(function()
+    minimized = false
+    mini.Visible = false
+    main.Visible = true
+end)
+
+-- Entrance animation
+main.Size = UDim2.fromOffset(0, 0)
+TweenService:Create(main, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
+    Size = UDim2.fromOffset(620, 420)
+}):Play()
